@@ -61,6 +61,24 @@ export interface ActivityTopClient {
   last_visit: string;
 }
 
+export interface ActivityAudienceGroup {
+  label: string;
+  clients: number;
+  visits: number;
+  top_service: string | null;
+}
+
+// Profil de la clientèle (clientes avec compte) : totaux seulement, aucune donnée individuelle.
+export interface ActivityAudience {
+  clients: number;
+  gender: ActivityAudienceGroup[];
+  gender_unknown: number;
+  age_groups: ActivityAudienceGroup[];
+  age_unknown: number;
+  average_age: number | null;
+  clients_without_account: number;
+}
+
 export interface ManagerActivity {
   period: { key: ActivityPeriod; days: number; start: string; end: string };
   totals: {
@@ -81,6 +99,8 @@ export interface ManagerActivity {
   // Prestations réalisées par canal de réservation (absent des anciennes réponses de l'API).
   sources?: { source: BookingSource; label?: string; count: number; share: number }[];
   forecast: ActivityForecast;
+  // Absent des anciennes réponses de l'API.
+  audience?: ActivityAudience;
 }
 
 interface UseManagerActivityResult {

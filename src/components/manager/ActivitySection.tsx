@@ -114,6 +114,7 @@ export default function ActivitySection({
               </div>
               <Loyalty data={data} />
             </div>
+            <Audience data={data} />
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               <PaymentMethods data={data} />
               <BookingSources data={data} />
@@ -137,6 +138,61 @@ function PaymentMethods({ data }: { data: ManagerActivity }) {
           rows={used.map((m) => ({ key: m.method, label: m.label ?? METHOD_LABELS[m.method] ?? m.method, share: m.share, value: formatCurrency(m.amount) }))}
         />
       )}
+    </div>
+  );
+}
+
+// Profil de la clientèle : qui vient au salon (sexe, tranche d'âge) et ce que
+// chaque groupe demande le plus. Ces informations sont facultatives : seules
+// les clientes qui les ont données sont réparties, les autres sont signalées.
+function Audience({ data }: { data: ManagerActivity }) {
+  const audience = data.audience;
+  if (!audience || audience.clients === 0) return null;
+
+  const share = (n: number) => Math.round((n / audience.clients) * 1000) / 10;
+  const groupRows = (groups: typeof audience.gender) =>
+    groups
+      .filter((g) => g.clients > 0)
+      .map((g) => ({
+        key: g.label,
+        label: g.top_service ? `${g.label} · surtout ${g.top_service}` : g.label,
+        share: share(g.clients),
+        value: `${g.clients} client${g.clients > 1 ? "s" : ""}`,
+      }));
+
+  const genderRows = groupRows(audience.gender);
+  const ageRows = groupRows(audience.age_groups);
+  const notes: string[] = [];
+  if (audience.gender_unknown > 0 || audience.age_unknown > 0) {
+    notes.push(`Non précisé : sexe pour ${audience.gender_unknown}, âge pour ${audience.age_unknown}.`);
+  }
+  if (audience.clients_without_account > 0) {
+    notes.push(
+      `${audience.clients_without_account} client${audience.clients_without_account > 1 ? "s" : ""} reçu${audience.clients_without_account > 1 ? "s" : ""} sans compte (WhatsApp, téléphone, sur place) ne ${audience.clients_without_account > 1 ? "sont" : "est"} pas compté${audience.clients_without_account > 1 ? "s" : ""} ici.`
+    );
+  }
+
+  return (
+    <div className={CARD}>
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+        <p className={LABEL}>Votre clientèle</p>
+        {audience.average_age !== null && <p className="text-sm text-anthracite/75">Âge moyen : {audience.average_age} ans</p>}
+      </div>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <div>
+          <p className="mb-2 text-xs font-semibold text-anthracite/75">Par sexe</p>
+          {genderRows.length > 0 ? <BarList rows={genderRows} /> : <p className="text-sm text-anthracite/75">Non renseigné par vos clients.</p>}
+        </div>
+        <div>
+          <p className="mb-2 text-xs font-semibold text-anthracite/75">Par tranche d&apos;âge</p>
+          {ageRows.length > 0 ? <BarList rows={ageRows} /> : <p className="text-sm text-anthracite/75">Non renseigné par vos clients.</p>}
+        </div>
+      </div>
+      {notes.map((note) => (
+        <p key={note} className="mt-2 text-xs text-anthracite/75">
+          {note}
+        </p>
+      ))}
     </div>
   );
 }
@@ -340,6 +396,13 @@ function Insights({ data }: { data: ManagerActivity }) {
     if (peakMonthNumber === data.forecast.month.slice(5)) {
       insights.push("Le mois prochain correspond à votre période la plus chargée de l'an dernier : anticipez les horaires et le stock.");
     }
+  }
+
+  const mainAge = [...(data.audience?.age_groups ?? [])].sort((a, b) => b.clients - a.clients)[0];
+  if (mainAge && data.audience && mainAge.clients >= 3 && mainAge.clients / data.audience.clients >= 0.4) {
+    insights.push(
+      `La plupart de vos clients ont ${mainAge.label.toLowerCase()}${mainAge.top_service ? ` et demandent surtout « ${mainAge.top_service} »` : ""} : pensez-y pour vos offres et vos publications.`
+    );
   }
 
   if (insights.length === 0) return null;
