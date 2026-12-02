@@ -9,12 +9,11 @@ import {
   OfflineBookingSource,
   useManagerAppointments,
 } from "@/hooks/useManagerAppointments";
-import { BOOKING_SOURCE_LABELS } from "@/lib/bookingSources";
+import { useOfflineChannels } from "@/hooks/useReferenceLists";
 import { formatCurrency } from "@/lib/currency";
 import { formatDuration } from "@/lib/duration";
 import { ui } from "@/lib/ui";
 
-const SOURCES: OfflineBookingSource[] = ["whatsapp", "instagram", "facebook", "tiktok", "phone", "walk_in"];
 
 function todayValue(): string {
   const d = new Date();
@@ -35,6 +34,8 @@ export default function OfflineAppointmentForm({
   onCreated: (appointment: ManagerAppointment) => void;
   onCancel: () => void;
 }) {
+  // Canaux tenus à jour par l'administrateur (WhatsApp, téléphone, sur place…).
+  const channels = useOfflineChannels();
   const { salons, loading: salonsLoading } = useManagerSalons();
   const { getServices } = useServices();
   const { getDayAvailability } = useAvailability();
@@ -144,7 +145,7 @@ export default function OfflineAppointmentForm({
       <fieldset className="flex flex-col gap-2">
         <legend className={`${ui.label} mb-2`}>Reçu par</legend>
         <div className="flex flex-wrap gap-2">
-          {SOURCES.map((s) => (
+          {channels.map(({ code: s, name }) => (
             <label
               key={s}
               className={`flex min-h-11 cursor-pointer items-center rounded-full px-5 text-sm font-semibold transition-colors ${
@@ -152,7 +153,7 @@ export default function OfflineAppointmentForm({
               }`}
             >
               <input type="radio" name="source" value={s} checked={source === s} onChange={() => setSource(s)} className="sr-only" />
-              {BOOKING_SOURCE_LABELS[s]}
+              {name}
             </label>
           ))}
         </div>

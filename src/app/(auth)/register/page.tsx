@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, FormEvent } from "react";
+import ClientDetailsFields from "@/components/ClientDetailsFields";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { register, CLIENT_HOME } from "@/lib/auth";
@@ -27,6 +28,8 @@ export default function RegisterPage() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [gender, setGender] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +50,7 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await register({ name, email, password });
+      await register({ name, email, password, gender: gender || null, birth_date: birthDate || null });
       router.push(nextUrlForBookingDraft(CLIENT_HOME));
     } catch (err) {
       setError(registrationErrorMessage(err));
@@ -94,6 +97,8 @@ export default function RegisterPage() {
             className={ui.input}
           />
         </div>
+
+        <ClientDetailsFields gender={gender} birthDate={birthDate} onGenderChange={setGender} onBirthDateChange={setBirthDate} />
 
         <div className="flex flex-col gap-2">
           <div className="grid gap-5 sm:grid-cols-2">

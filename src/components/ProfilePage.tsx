@@ -6,6 +6,7 @@ import { useProfile } from "@/hooks/useProfile";
 import SuccessMark from "@/components/motion/SuccessMark";
 import ManagerPage from "@/components/manager/ManagerPage";
 import PasswordField from "@/components/PasswordField";
+import ClientDetailsFields from "@/components/ClientDetailsFields";
 import { ui } from "@/lib/ui";
 
 const PASSWORD_MIN_LENGTH = 12;
@@ -38,6 +39,10 @@ export default function ProfilePage({ title = "Mon profil" }: { title?: string }
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
+  // Sexe et date de naissance : seulement pour les comptes clients.
+  const [isClient, setIsClient] = useState(false);
+  const [gender, setGender] = useState("");
+  const [birthDate, setBirthDate] = useState("");
   const [savingInfo, setSavingInfo] = useState(false);
   const [infoFeedback, setInfoFeedback] = useState<Feedback>(null);
 
@@ -55,6 +60,9 @@ export default function ProfilePage({ title = "Mon profil" }: { title?: string }
         setEmail(user.email);
         setName(user.name);
         setPhone(user.phone ?? "");
+        setIsClient(user.roles?.some((r) => r.name === "client") ?? false);
+        setGender(user.gender ?? "");
+        setBirthDate(user.birth_date ?? "");
       })
       .catch((err) => active && setLoadError(err instanceof Error ? err.message : "Chargement impossible."))
       .finally(() => active && setLoading(false));
@@ -68,7 +76,11 @@ export default function ProfilePage({ title = "Mon profil" }: { title?: string }
     setSavingInfo(true);
     setInfoFeedback(null);
     try {
-      await updateProfile({ name: name.trim(), phone: phone.trim() || null });
+      await updateProfile({
+        name: name.trim(),
+        phone: phone.trim() || null,
+        ...(isClient ? { gender: gender || null, birth_date: birthDate || null } : {}),
+      });
       setInfoFeedback({ ok: true, text: "Informations enregistrées." });
     } catch (err) {
       setInfoFeedback({ ok: false, text: err instanceof Error ? err.message : "Enregistrement impossible." });
@@ -141,6 +153,9 @@ export default function ProfilePage({ title = "Mon profil" }: { title?: string }
                 <p className="flex h-12 items-center px-1 text-anthracite/75">{email}</p>
               </div>
             </div>
+            {isClient && (
+              <ClientDetailsFields gender={gender} birthDate={birthDate} onGenderChange={setGender} onBirthDateChange={setBirthDate} />
+            )}
             <p className="-mt-2 text-sm text-anthracite/75">
               L&apos;e-mail sert à vous connecter : il ne se modifie pas ici. Écrivez à contact@nadcel.sn si besoin.
             </p>

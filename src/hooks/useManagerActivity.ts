@@ -37,7 +37,8 @@ export interface ActivityEmployee {
 }
 
 export interface ActivityPaymentMethod {
-  method: "especes" | "wave" | "orange_money";
+  method: string;
+  label?: string;
   count: number;
   amount: number;
   share: number;
@@ -78,7 +79,7 @@ export interface ManagerActivity {
   top_clients?: ActivityTopClient[];
   payment_methods: ActivityPaymentMethod[];
   // Prestations réalisées par canal de réservation (absent des anciennes réponses de l'API).
-  sources?: { source: BookingSource; count: number; share: number }[];
+  sources?: { source: BookingSource; label?: string; count: number; share: number }[];
   forecast: ActivityForecast;
 }
 

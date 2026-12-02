@@ -2,7 +2,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Bell, ChartColumn, Inbox, LayoutDashboard, MessageSquare, Settings, Store, UsersRound } from "lucide-react";
+import { Bell, ChartColumn, Inbox, LayoutDashboard, ListChecks, MessageSquare, Settings, Store, UsersRound } from "lucide-react";
 import { getUser, hasRole, homePathFor, isAuthenticated, subscribeToAuthChanges } from "@/lib/auth";
 import { useHasMounted } from "@/hooks/useHasMounted";
 import DashboardShell, { type DashboardNavItem } from "@/components/DashboardShell";
@@ -30,6 +30,7 @@ const NAV_ITEMS: DashboardNavItem[] = [
   { href: "/admin/users", label: "Utilisateurs", icon: UsersRound },
   { href: "/admin/reviews", label: "Avis", icon: MessageSquare },
   { href: "/admin/statistiques", label: "Statistiques", icon: ChartColumn },
+  { href: "/admin/listes", label: "Canaux et paiements", icon: ListChecks },
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

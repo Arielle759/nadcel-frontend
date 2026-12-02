@@ -16,7 +16,7 @@ export interface AdminStats {
     cancellation_rate: number | null; // en %, sur les 30 derniers jours
     online_share: number | null; // en %, sur les 30 derniers jours
     // Détail par canal sur les 30 derniers jours (absent avec une ancienne API).
-    sources?: { source: BookingSource; count: number; share: number }[];
+    sources?: { source: BookingSource; label?: string; count: number; share: number }[];
     recent_total?: number;
   };
   to_review: { pending_salons: number; low_reviews: number };

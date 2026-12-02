@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { type AdminMonth, AdminStats, useAdmin } from "@/hooks/useAdmin";
-import { BOOKING_SOURCE_LABELS } from "@/lib/bookingSources";
+import { bookingSourceLabel } from "@/lib/bookingSources";
 
 const CARD = "rounded-xl bg-beige p-5";
 const CARD_TITLE = "font-sans text-[17px] font-medium text-anthracite";
@@ -166,7 +166,7 @@ export default function AdminStatisticsPage() {
                     {sources.map((s) => (
                       <li key={s.source}>
                         <div className="flex items-baseline justify-between gap-2">
-                          <span className="text-anthracite">{BOOKING_SOURCE_LABELS[s.source]}</span>
+                          <span className="text-anthracite">{bookingSourceLabel(s.source, s.label)}</span>
                           <span className="tabular-nums text-anthracite/70">
                             {s.count.toLocaleString("fr-FR")} · {pct(s.share)}
                           </span>

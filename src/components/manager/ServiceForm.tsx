@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { api } from "@/lib/api";
 import ImageUploadInput from "@/components/ImageUploadInput";
 import { ui } from "@/lib/ui";
 import { SERVICE_CATEGORIES, SERVICE_CATEGORY_GROUPS } from "@/lib/serviceCategories";
@@ -51,6 +52,31 @@ export default function ServiceForm({
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // Catalogue commun des services : un nom déjà utilisé par d'autres salons
+  // est proposé pendant la saisie, pour éviter les doublons. Le service du
+  // catalogue garde sa catégorie.
+  const [catalog, setCatalog] = useState<{ id: number; name: string; category: string }[]>([]);
+  useEffect(() => {
+    let alive = true;
+    api
+      .get<{ id: number; name: string; category: string }[]>("/catalog-services")
+      .then(({ data }) => alive && Array.isArray(data) && setCatalog(data))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const catalogMatch = catalog.find((c) => c.name.trim().toLowerCase() === name.trim().toLowerCase());
+
+  function handleNameChange(value: string) {
+    setName(value);
+    const match = catalog.find((c) => c.name.trim().toLowerCase() === value.trim().toLowerCase());
+    if (match) {
+      setCustomMode(!SERVICE_CATEGORIES.includes(match.category));
+      setCategory(match.category);
+    }
+  }
+
   const durationOptions = DURATIONS.includes(Number(duration)) ? DURATIONS : [...DURATIONS, Number(duration)].sort((a, b) => a - b);
 
   async function handleSubmit(e: FormEvent) {
@@ -80,7 +106,26 @@ export default function ServiceForm({
         <label htmlFor="name" className={ui.label}>
           Nom du service
         </label>
-        <input id="name" required value={name} onChange={(e) => setName(e.target.value)} placeholder="Tresses box braids" className={ui.input} />
+        <input
+          id="name"
+          required
+          list="catalog-services"
+          value={name}
+          onChange={(e) => handleNameChange(e.target.value)}
+          placeholder="Tresses box braids"
+          aria-describedby="name-hint"
+          className={ui.input}
+        />
+        <datalist id="catalog-services">
+          {catalog.map((c) => (
+            <option key={c.id} value={c.name} />
+          ))}
+        </datalist>
+        <p id="name-hint" className="text-xs text-anthracite/75">
+          {catalogMatch
+            ? `Service déjà présent dans le catalogue (${catalogMatch.category}) : votre salon le proposera avec son propre prix et sa propre durée.`
+            : "Choisissez de préférence un nom proposé : un même service est partagé par tous les salons qui l'offrent."}
+        </p>
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">

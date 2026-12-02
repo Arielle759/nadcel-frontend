@@ -5,9 +5,8 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowDownRight, ArrowUpRight, Info, TrendingDown, TrendingUp } from "lucide-react";
 import CountUp from "@/components/motion/CountUp";
 import { type AdminSignup, AdminStats, useAdmin } from "@/hooks/useAdmin";
-import { BOOKING_SOURCE_LABELS } from "@/lib/bookingSources";
+import { bookingSourceLabel } from "@/lib/bookingSources";
 import { formatCurrency } from "@/lib/currency";
-import type { BookingSource } from "@/hooks/useManagerAppointments";
 import SenegalMap from "@/components/admin/SenegalMap";
 
 // Cartes de la vue d'ensemble : fond beige uni, sans bordure ni ombre.
@@ -16,7 +15,7 @@ const CARD_TITLE = "font-sans text-[17px] font-medium text-anthracite";
 const SHOW_ALL = "text-xs text-anthracite/70 transition-colors hover:text-brand";
 
 // Canaux en tons verts (accent de l'administration), le lilas pour les canaux hors ligne.
-const SOURCE_COLORS: Record<BookingSource, string> = {
+const SOURCE_COLORS: Record<string, string> = {
   online: "var(--color-sauge)",
   whatsapp: "var(--color-sauge-mid)",
   instagram: "var(--color-sauge-soft)",
@@ -193,7 +192,7 @@ function ChannelGauge({ stats }: { stats: AdminStats }) {
                   key={s.source}
                   d={`M 19 88 A ${R} ${R} 0 0 1 151 88`}
                   fill="none"
-                  stroke={SOURCE_COLORS[s.source]}
+                  stroke={SOURCE_COLORS[s.source] ?? "#c9c1b8"}
                   strokeWidth="20"
                   strokeDasharray={`${Math.max(length - 1.5, 0.5)} ${C}`}
                   strokeDashoffset={-offset}
@@ -213,8 +212,8 @@ function ChannelGauge({ stats }: { stats: AdminStats }) {
       <ul className="mt-3 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[10px] text-anthracite/80">
         {sources.map((s) => (
           <li key={s.source} className="flex items-center gap-1">
-            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: SOURCE_COLORS[s.source] }} />
-            {BOOKING_SOURCE_LABELS[s.source]}
+            <span aria-hidden="true" className="size-1.5 rounded-full" style={{ background: SOURCE_COLORS[s.source] ?? "#c9c1b8" }} />
+            {bookingSourceLabel(s.source, s.label)}
           </li>
         ))}
       </ul>
@@ -222,7 +221,7 @@ function ChannelGauge({ stats }: { stats: AdminStats }) {
         <div className="mt-4 text-[11px] leading-snug text-anthracite/70">
           <p className="font-medium text-anthracite">Conseil</p>
           <p className="mt-0.5">
-            {BOOKING_SOURCE_LABELS[offline.source]} pèse {formatPct(offline.share)} des réservations : invitez ces clientes à réserver en ligne.
+            {bookingSourceLabel(offline.source, offline.label)} pèse {formatPct(offline.share)} des réservations : invitez ces clientes à réserver en ligne.
           </p>
         </div>
       )}

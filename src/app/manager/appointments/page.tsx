@@ -5,15 +5,15 @@ import { CalendarX2, Search } from "lucide-react";
 import {
   AppointmentStatus,
   ManagerAppointment,
-  OnSitePaymentMethod,
+  PaymentInput,
   useManagerAppointments,
 } from "@/hooks/useManagerAppointments";
 import CloseAppointmentForm from "@/components/manager/CloseAppointmentForm";
 import OfflineAppointmentForm from "@/components/manager/OfflineAppointmentForm";
 import WhatsAppReminderButton from "@/components/manager/WhatsAppReminderButton";
-import { BOOKING_SOURCE_LABELS, appointmentClientName } from "@/lib/bookingSources";
+import { appointmentClientName, bookingSourceLabel } from "@/lib/bookingSources";
 import { ui } from "@/lib/ui";
-import { PAYMENT_METHOD_LABELS } from "@/components/PaymentStatusBadge";
+import AppointmentPayments from "@/components/manager/AppointmentPayments";
 import Toast from "@/components/Toast";
 import { useToast } from "@/hooks/useToast";
 import { formatCurrency } from "@/lib/currency";
@@ -77,7 +77,7 @@ function timeLabel(iso: string): string {
 
 
 export default function ManagerAppointmentsPage() {
-  const { getAppointments, updateAppointmentStatus, completeAppointment } = useManagerAppointments();
+  const { getAppointments, updateAppointmentStatus, completeAppointment, addPayment, cancelPayment } = useManagerAppointments();
   const [appointments, setAppointments] = useState<ManagerAppointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -200,10 +200,10 @@ export default function ManagerAppointmentsPage() {
     }
   }
 
-  async function handleClose(id: number, amount: number, method: OnSitePaymentMethod) {
+  async function handleClose(id: number, payments: PaymentInput[]) {
     setUpdatingId(id);
     try {
-      replace(await completeAppointment(id, amount, method));
+      replace(await completeAppointment(id, payments));
       setClosingId(null);
       showToast("Rendez-vous clôturé et paiement enregistré.");
     } catch (err) {
@@ -324,7 +324,15 @@ export default function ManagerAppointmentsPage() {
                     setCancelingId(null);
                     setClosingId(a.id);
                   }}
-                  onClose={(amount, method) => handleClose(a.id, amount, method)}
+                  onClose={(payments) => handleClose(a.id, payments)}
+                  onAddPayment={async (payment) => {
+                    replace(await addPayment(a.id, payment));
+                    showToast("Paiement enregistré.");
+                  }}
+                  onCancelPayment={async (paymentId) => {
+                    replace(await cancelPayment(a.id, paymentId));
+                    showToast("Paiement annulé.");
+                  }}
                   onStopClose={() => setClosingId(null)}
                   onAskCancel={() => {
                     setClosingId(null);
@@ -414,6 +422,8 @@ function AppointmentRow({
   onConfirm,
   onStartClose,
   onClose,
+  onAddPayment,
+  onCancelPayment,
   onStopClose,
   onAskCancel,
   onCancel,
@@ -429,7 +439,9 @@ function AppointmentRow({
   canceling: boolean;
   onConfirm: () => void;
   onStartClose: () => void;
-  onClose: (amount: number, method: OnSitePaymentMethod) => void;
+  onClose: (payments: PaymentInput[]) => void;
+  onAddPayment: (payment: PaymentInput) => Promise<void>;
+  onCancelPayment: (paymentId: number) => Promise<void>;
   onStopClose: () => void;
   onAskCancel: () => void;
   onCancel: () => void;
@@ -438,6 +450,7 @@ function AppointmentRow({
   onKeep: () => void;
   onReminderSent: (updated: ManagerAppointment) => void;
 }) {
+  const [showPayments, setShowPayments] = useState(false);
   const started = new Date(a.scheduled_at).getTime() <= now;
   // Arrivée signalable à partir de 30 min avant l'heure prévue (règle du serveur).
   const arrivalWindow = new Date(a.scheduled_at).getTime() - 30 * 60 * 1000 <= now;
@@ -457,7 +470,7 @@ function AppointmentRow({
             <span className="truncate font-semibold text-anthracite">{appointmentClientName(a)}</span>
             {a.source && a.source !== "online" && (
               <span className="shrink-0 rounded-full bg-beige px-2 py-0.5 text-[11px] font-semibold text-anthracite/75">
-                {BOOKING_SOURCE_LABELS[a.source]}
+                {bookingSourceLabel(a.source)}
               </span>
             )}
           </p>
@@ -485,10 +498,15 @@ function AppointmentRow({
 
         <div className="col-span-2 flex flex-wrap items-center justify-end gap-2 md:col-span-1">
           {a.status === "completed" && (
-            <span className="text-sm font-medium text-anthracite/75">
-              {formatCurrency(Number(a.amount_paid ?? a.price))}
-              {a.payment_method && <span className="text-anthracite/75"> par {PAYMENT_METHOD_LABELS[a.payment_method]}</span>}
-            </span>
+            <button
+              type="button"
+              onClick={() => setShowPayments((v) => !v)}
+              aria-expanded={showPayments}
+              className="text-sm font-medium text-anthracite/75 underline-offset-2 hover:underline"
+            >
+              {formatCurrency(Number(a.amount_paid ?? 0))}
+              {paymentMethodsLabel(a) && <span className="text-anthracite/75"> par {paymentMethodsLabel(a)}</span>}
+            </button>
           )}
 
           {open && !started && !a.client && a.client_phone && !closing && !canceling && (
@@ -581,6 +599,10 @@ function AppointmentRow({
         </div>
       </div>
 
+      {a.status === "completed" && showPayments && (
+        <AppointmentPayments appointment={a} onAdd={onAddPayment} onCancelPayment={onCancelPayment} />
+      )}
+
       {closing && (
         <CloseAppointmentForm
           appointmentId={a.id}
@@ -592,4 +614,12 @@ function AppointmentRow({
       )}
     </li>
   );
+}
+
+// Modes des paiements valides, sans doublon (« Espèces, Wave »).
+function paymentMethodsLabel(a: ManagerAppointment): string {
+  const names = (a.payments ?? [])
+    .filter((p) => p.status === "valid" && p.method)
+    .map((p) => p.method!.name);
+  return Array.from(new Set(names)).join(", ");
 }

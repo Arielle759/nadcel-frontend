@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ManagerAppointment, useManagerAppointments } from "@/hooks/useManagerAppointments";
-import { BOOKING_SOURCE_LABELS, appointmentClientName } from "@/lib/bookingSources";
+import { appointmentClientName, bookingSourceLabel } from "@/lib/bookingSources";
 import WhatsAppReminderButton from "@/components/manager/WhatsAppReminderButton";
 import { ui } from "@/lib/ui";
 
@@ -109,7 +109,7 @@ export default function RemindersCard() {
                   {timeLabel(a.scheduled_at)}, {appointmentClientName(a)}
                 </p>
                 <p className="mt-0.5 text-[13px] text-anthracite/75">
-                  {a.service?.name}, {BOOKED_VIA[a.source] ?? BOOKING_SOURCE_LABELS[a.source]}
+                  {a.service?.name}, {BOOKED_VIA[a.source] ?? `réservé via ${bookingSourceLabel(a.source)}`}
                 </p>
               </div>
             </div>

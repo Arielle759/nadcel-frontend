@@ -5,6 +5,8 @@ import { setToken, setUser, type AuthUser } from "@/lib/auth";
 export interface ProfileData {
   name: string;
   phone: string | null;
+  gender?: string | null;
+  birth_date?: string | null;
 }
 
 export interface PasswordChange {

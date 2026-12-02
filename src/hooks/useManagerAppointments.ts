@@ -11,10 +11,23 @@ export type AppointmentStatus =
   | "no_show";
 
 export type PaymentStatus = "unpaid" | "paid";
-// Moyens de paiement sur place. "cash" et "card" ne sont conservés que pour l'affichage
-// d'éventuelles anciennes données.
-export type PaymentMethod = "especes" | "wave" | "orange_money" | "cash" | "card";
-export type OnSitePaymentMethod = "especes" | "wave" | "orange_money";
+// Mode de paiement : code d'un mode géré par l'administrateur (espèces, Wave…).
+export type PaymentMethod = string;
+export type OnSitePaymentMethod = string;
+
+/** Un paiement d'un rendez-vous (il peut y en avoir plusieurs). */
+export interface AppointmentPayment {
+  id: number;
+  amount: string | number;
+  status: "valid" | "cancelled";
+  paid_at: string;
+  method: { id: number; code: string; name: string } | null;
+}
+
+export interface PaymentInput {
+  amount: number;
+  payment_method: string;
+}
 
 export interface ManagerAppointmentClient {
   id: number;
@@ -23,8 +36,9 @@ export interface ManagerAppointmentClient {
 }
 
 // online : réservé par la cliente sur Nadcel ; les autres sont saisis par le salon.
-export type BookingSource = "online" | "whatsapp" | "instagram" | "facebook" | "tiktok" | "phone" | "walk_in";
-export type OfflineBookingSource = Exclude<BookingSource, "online">;
+// Code du canal ; la liste est gérée par l'administrateur.
+export type BookingSource = string;
+export type OfflineBookingSource = string;
 
 export interface OfflineAppointmentData {
   salon_id: number;
@@ -55,8 +69,8 @@ export interface ManagerAppointment {
   no_show_detected_at?: string | null;
   price: string | number;
   payment_status: PaymentStatus;
-  payment_method: PaymentMethod | null;
   amount_paid: string | number | null;
+  payments?: AppointmentPayment[];
 }
 
 interface PaginatedResponse<T> {
@@ -70,11 +84,9 @@ interface UseManagerAppointmentsResult {
     id: number | string,
     status: AppointmentStatus
   ) => Promise<ManagerAppointment>;
-  completeAppointment: (
-    id: number | string,
-    amountPaid: number,
-    method: OnSitePaymentMethod
-  ) => Promise<ManagerAppointment>;
+  completeAppointment: (id: number | string, payments: PaymentInput[]) => Promise<ManagerAppointment>;
+  addPayment: (id: number | string, payment: PaymentInput) => Promise<ManagerAppointment>;
+  cancelPayment: (appointmentId: number | string, paymentId: number) => Promise<ManagerAppointment>;
   createOfflineAppointment: (data: OfflineAppointmentData) => Promise<ManagerAppointment>;
   markReminderSent: (id: number | string) => Promise<ManagerAppointment>;
   loading: boolean;
@@ -125,20 +137,16 @@ export function useManagerAppointments(): UseManagerAppointmentsResult {
     []
   );
 
-  // Clôture : le client est venu, le gérant note le montant encaissé sur place et le moyen utilisé.
+  // Clôture : la cliente est venue, le gérant note le ou les paiements reçus
+  // au salon (par exemple une partie en espèces et le reste par Wave).
+  // Sans paiement (prestation offerte), le rendez-vous est clôturé à 0 F.
   const completeAppointment = useCallback(
-    async (
-      id: number | string,
-      amountPaid: number,
-      method: OnSitePaymentMethod
-    ): Promise<ManagerAppointment> => {
+    async (id: number | string, payments: PaymentInput[]): Promise<ManagerAppointment> => {
       setLoading(true);
       setError(null);
       try {
-        const { data } = await api.patch<ManagerAppointment>(`/appointments/${id}/complete`, {
-          amount_paid: amountPaid,
-          payment_method: method,
-        });
+        const body = payments.length > 0 ? { payments } : { amount_paid: 0, payment_method: "especes" };
+        const { data } = await api.patch<ManagerAppointment>(`/appointments/${id}/complete`, body);
         return data;
       } catch (err) {
         const message = toErrorMessage(err, "Impossible de clôturer le rendez-vous.");
@@ -175,7 +183,40 @@ export function useManagerAppointments(): UseManagerAppointmentsResult {
     }
   }, []);
 
+  // Paiement ajouté après coup (solde réglé plus tard, acompte) ou annulé
+  // (erreur de saisie) : on relit ensuite le rendez-vous pour avoir les totaux.
+  const reload = useCallback(async (id: number | string): Promise<ManagerAppointment> => {
+    const { data } = await api.get<ManagerAppointment>(`/appointments/${id}`);
+    return data;
+  }, []);
+
+  const addPayment = useCallback(
+    async (id: number | string, payment: PaymentInput): Promise<ManagerAppointment> => {
+      try {
+        await api.post(`/appointments/${id}/payments`, payment);
+        return await reload(id);
+      } catch (err) {
+        throw new Error(toErrorMessage(err, "Impossible d'enregistrer le paiement."));
+      }
+    },
+    [reload]
+  );
+
+  const cancelPayment = useCallback(
+    async (appointmentId: number | string, paymentId: number): Promise<ManagerAppointment> => {
+      try {
+        await api.patch(`/payments/${paymentId}/cancel`);
+        return await reload(appointmentId);
+      } catch (err) {
+        throw new Error(toErrorMessage(err, "Impossible d'annuler le paiement."));
+      }
+    },
+    [reload]
+  );
+
   return {
+    addPayment,
+    cancelPayment,
     markReminderSent,
     getAppointments,
     updateAppointmentStatus,

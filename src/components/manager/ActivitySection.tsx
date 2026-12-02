@@ -8,7 +8,7 @@ import {
   type DayPart,
   type ManagerActivity,
 } from "@/hooks/useManagerActivity";
-import { BOOKING_SOURCE_LABELS } from "@/lib/bookingSources";
+import { bookingSourceLabel } from "@/lib/bookingSources";
 import { formatCurrency } from "@/lib/currency";
 import ActivityMonthlyChart from "@/components/manager/ActivityMonthlyChart";
 import { DAY_LABELS, DAY_SHORT, PART_LABELS, formatMonthLong, formatTrend } from "@/components/manager/activityFormat";
@@ -134,7 +134,7 @@ function PaymentMethods({ data }: { data: ManagerActivity }) {
         <p className="text-sm text-anthracite/75">Aucun paiement noté à la clôture sur cette période.</p>
       ) : (
         <BarList
-          rows={used.map((m) => ({ key: m.method, label: METHOD_LABELS[m.method] ?? m.method, share: m.share, value: formatCurrency(m.amount) }))}
+          rows={used.map((m) => ({ key: m.method, label: m.label ?? METHOD_LABELS[m.method] ?? m.method, share: m.share, value: formatCurrency(m.amount) }))}
         />
       )}
     </div>
@@ -148,7 +148,7 @@ function BookingSources({ data }: { data: ManagerActivity }) {
     <div className={CARD}>
       <p className={`${LABEL} mb-3`}>Canaux de réservation</p>
       <BarList
-        rows={sources.map((s) => ({ key: s.source, label: BOOKING_SOURCE_LABELS[s.source], share: s.share, value: `${s.count} rdv` }))}
+        rows={sources.map((s) => ({ key: s.source, label: bookingSourceLabel(s.source, s.label), share: s.share, value: `${s.count} rdv` }))}
       />
     </div>
   );

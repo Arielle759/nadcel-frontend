@@ -51,6 +51,8 @@ export interface AuthUser {
   name: string;
   email: string;
   phone?: string | null;
+  gender?: "femme" | "homme" | null;
+  birth_date?: string | null;
   roles: AuthRole[];
 }
 
@@ -63,6 +65,8 @@ export interface RegisterData {
   name: string;
   email: string;
   password: string;
+  gender?: string | null;
+  birth_date?: string | null;
 }
 
 export interface AuthResponse {
