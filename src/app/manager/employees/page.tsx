@@ -4,16 +4,22 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { api, toErrorMessage } from "@/lib/api";
-import type { Employee } from "@/hooks/useEmployees";
+import { useEmployees, type Employee } from "@/hooks/useEmployees";
+import ConfirmDelete from "@/components/ConfirmDelete";
 import HubPage, { HUB_BUTTON, HUB_CARD, SalonPicker, useChosenSalon } from "@/components/manager/HubPage";
 
 // Toute l'équipe des salons du gérant (ou d'un seul salon), avec un accès
-// direct à la fiche de chaque employé et à l'ajout d'un employé.
+// direct à la fiche de chaque employé (modifier), à sa désactivation ou
+// réactivation, et à l'ajout d'un employé.
 export default function ManagerEmployeesPage() {
   const { salons, loading: salonsLoading, salonId, choose } = useChosenSalon();
   const targets = salonId ? salons.filter((s) => s.id === salonId) : salons;
   const key = targets.map((s) => s.id).join(",");
+  const { setEmployeeActive } = useEmployees();
   const [state, setState] = useState<{ key: string; employees: Employee[]; error: string | null } | null>(null);
+  const [reload, setReload] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [reactivating, setReactivating] = useState<number | null>(null);
 
   useEffect(() => {
     if (salonsLoading || key === "") return;
@@ -30,7 +36,7 @@ export default function ManagerEmployeesPage() {
     return () => {
       active = false;
     };
-  }, [key, salonsLoading]);
+  }, [key, salonsLoading, reload]);
 
   const loading = state?.key !== key;
   const employees = state?.employees ?? [];
@@ -60,6 +66,12 @@ export default function ManagerEmployeesPage() {
         </>
       }
     >
+      {notice && (
+        <p role="status" className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {notice}
+        </p>
+      )}
+
       {state?.error && (
         <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {state.error}
@@ -133,9 +145,53 @@ export default function ManagerEmployeesPage() {
                       </span>
                     </td>
                     <td className="px-3 py-3 text-right">
-                      <Link href={`/manager/salons/${e.salon_id}/employees/${e.id}`} className="text-sm font-semibold text-accent hover:text-brand">
-                        Gérer
-                      </Link>
+                      <span className="inline-flex flex-wrap items-center justify-end gap-1">
+                        <Link
+                          href={`/manager/salons/${e.salon_id}/employees/${e.id}`}
+                          className="rounded-lg px-2.5 py-1.5 text-sm font-semibold text-accent hover:bg-sable/10 hover:text-brand"
+                        >
+                          Modifier
+                        </Link>
+                        {e.is_active ? (
+                          <ConfirmDelete
+                            label="Désactiver"
+                            question="Désactiver cet employé ? Il ne recevra plus de rendez-vous."
+                            confirmLabel="Oui, désactiver"
+                            busyLabel="Désactivation..."
+                            onConfirm={async () => {
+                              const result = await setEmployeeActive(e.id, false);
+                              const upcoming = result.upcoming_appointments ?? 0;
+                              setNotice(
+                                upcoming > 0
+                                  ? `${e.name} ne recevra plus de rendez-vous. ${upcoming} rendez-vous à venir lui ${upcoming > 1 ? "sont" : "est"} encore attribué${upcoming > 1 ? "s" : ""} : pensez à le${upcoming > 1 ? "s" : ""} déplacer ou à prévenir les clientes.`
+                                  : `${e.name} ne recevra plus de rendez-vous.`
+                              );
+                              setReload((n) => n + 1);
+                            }}
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={reactivating === e.id}
+                            onClick={async () => {
+                              setReactivating(e.id);
+                              setNotice(null);
+                              try {
+                                await setEmployeeActive(e.id, true);
+                                setNotice(`${e.name} peut de nouveau recevoir des rendez-vous.`);
+                                setReload((n) => n + 1);
+                              } catch (err) {
+                                setNotice(err instanceof Error ? err.message : "Impossible de réactiver cet employé.");
+                              } finally {
+                                setReactivating(null);
+                              }
+                            }}
+                            className="rounded-lg px-2.5 py-1.5 text-sm font-semibold text-accent hover:bg-sable/10 hover:text-brand disabled:opacity-50"
+                          >
+                            {reactivating === e.id ? "Réactivation..." : "Réactiver"}
+                          </button>
+                        )}
+                      </span>
                     </td>
                   </tr>
                 ))}
