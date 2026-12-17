@@ -65,14 +65,15 @@ export function SalonCard({ salon }: { salon: Salon }) {
             </span>
           </div>
         )}
-        {salon.reviews_count > 0 && (
-          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-3 py-1.5 shadow-sm">
-            <SalonRating average={salon.reviews_avg_rating} count={salon.reviews_count} />
-          </span>
-        )}
       </div>
       <div className="mt-4 px-1">
-        <h3 className="text-xl font-semibold text-brand transition-colors group-hover:text-brand-soft">{salon.name}</h3>
+        {/* La note est sous la photo, pas dessus : elle ne cache jamais le nom ou le logo du salon. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <h3 className="text-xl font-semibold text-brand transition-colors group-hover:text-brand-soft">{salon.name}</h3>
+          {salon.reviews_count > 0 && (
+            <SalonRating average={salon.reviews_avg_rating} count={salon.reviews_count} />
+          )}
+        </div>
         <p className="mt-1 text-sm text-anthracite/75">
           {salonArea(salon.address, salon.city)}
           {categories && <span className="text-anthracite/75">, {categories.toLowerCase()}</span>}
