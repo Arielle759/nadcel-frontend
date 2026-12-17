@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, ChevronDown, LayoutDashboard, LogOut, UserRound } from "lucide-react";
+import { ArrowUpRight, CalendarCheck, ChevronDown, LayoutDashboard, LogOut, Store, UserRound } from "lucide-react";
 import { logout } from "@/lib/auth";
 import { useCurrentUser } from "@/hooks/useAuthState";
 
@@ -12,6 +12,9 @@ function initials(name: string | undefined): string {
   if (parts.length === 0) return "?";
   return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
 }
+
+const CLIENT_BOOKINGS = "/client/appointments";
+const MANAGER_HOME = "/manager/dashboard";
 
 // Avatar en haut à droite des espaces privés : un clic ouvre le compte
 // (nom, rôle), le tableau de bord, le profil et la déconnexion.
@@ -36,6 +39,8 @@ export default function AccountMenu({
   tone?: "accent" | "sauge";
 }) {
   const user = useCurrentUser();
+  const hasClientRole = user?.roles?.some((r) => r.name === "client") ?? false;
+  const hasManagerRole = user?.roles?.some((r) => r.name === "gerant") ?? false;
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -117,6 +122,21 @@ export default function AccountMenu({
               <LayoutDashboard size={17} aria-hidden="true" />
               {dashboardLabel}
             </Link>
+            {/* Depuis ses réservations (espace client), le gérant revient à son salon. */}
+            {hasManagerRole && dashboardHref !== MANAGER_HOME && (
+              <Link role="menuitem" href={MANAGER_HOME} onClick={() => setOpen(false)} className={item}>
+                <Store size={17} aria-hidden="true" />
+                Espace gérant
+              </Link>
+            )}
+            {/* Un gérant garde son rôle client : il retrouve ici les rendez-vous
+                qu'il a pris lui-même dans d'autres salons. */}
+            {hasClientRole && dashboardHref !== CLIENT_BOOKINGS && (
+              <Link role="menuitem" href={CLIENT_BOOKINGS} onClick={() => setOpen(false)} className={item}>
+                <CalendarCheck size={17} aria-hidden="true" />
+                Mes réservations
+              </Link>
+            )}
             <Link role="menuitem" href={profileHref} onClick={() => setOpen(false)} className={item}>
               <UserRound size={17} aria-hidden="true" />
               Mon profil

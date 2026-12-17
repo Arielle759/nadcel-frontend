@@ -3,7 +3,7 @@
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CLIENT_HOME, homePathFor, login } from "@/lib/auth";
+import { homePathFor, login } from "@/lib/auth";
 import { nextUrlForBookingDraft } from "@/lib/bookingDraft";
 import PasswordField from "@/components/PasswordField";
 import AuthShell from "@/components/AuthShell";
@@ -22,10 +22,12 @@ export default function LoginPage() {
     setLoading(true);
     try {
       const { user } = await login({ email, password });
-      // Chacun arrive dans son espace ; le client qui s'est connecté au milieu
-      // d'une réservation la reprend d'abord.
+      // Chacun arrive dans son espace ; tout compte qui a le rôle client (un
+      // gérant le garde aussi) et qui s'est connecté au milieu d'une
+      // réservation la reprend d'abord.
       const home = homePathFor(user);
-      router.replace(home === CLIENT_HOME ? nextUrlForBookingDraft(home) : home);
+      const isClient = user?.roles?.some((r) => r.name === "client") ?? false;
+      router.replace(isClient ? nextUrlForBookingDraft(home) : home);
     } catch {
       setError("E-mail ou mot de passe incorrect.");
     } finally {
